@@ -1,57 +1,68 @@
-'use client';
+// components/cookies/CookieBanner.tsx
+"use client";
 
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { useCookieConsent } from '@/hooks/useCookieConsent';
-import Link from 'next/link';
-import { Cookie } from 'lucide-react';
+import { useEffect, useState } from "react";
 
-export function CookieBanner() {
-  const { showBanner, acceptCookies, rejectCookies } = useCookieConsent();
+const LS_KEY = "cookie-consent:v1"; // cambia versión si modificas el banner
 
-  if (!showBanner) return null;
+export default function CookieBanner() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(LS_KEY);
+      if (!v) setVisible(true);
+    } catch {
+      // si localStorage no está disponible, mostramos banner igualmente
+      setVisible(true);
+    }
+  }, []);
+
+  if (!visible) return null;
+
+  const accept = () => {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ consent: "accepted", at: Date.now() }));
+    } finally {
+      setVisible(false);
+    }
+  };
+
+  const reject = () => {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ consent: "rejected", at: Date.now() }));
+    } finally {
+      setVisible(false);
+    }
+  };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 p-4">
-      <Card className="mx-auto max-w-4xl bg-white shadow-lg border">
-        <div className="p-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <div className="flex items-center gap-3 flex-1">
-              <Cookie className="h-6 w-6 text-amber-600 flex-shrink-0" />
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-gray-900">
-                  Utilizamos cookies
-                </h3>
-                <p className="text-sm text-gray-600">
-                  Este sitio utiliza cookies para mejorar tu experiencia. Puedes leer más en nuestra{' '}
-                  <Link href="/legal/cookies" className="text-blue-600 hover:underline">
-                    Política de Cookies
-                  </Link>
-                  .
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={rejectCookies}
-                className="w-full sm:w-auto"
-              >
-                Rechazar
-              </Button>
-              <Button
-                size="sm"
-                onClick={acceptCookies}
-                className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700"
-              >
-                Aceptar
-              </Button>
+    <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+      <div className="w-full max-w-3xl rounded-xl border bg-white p-4 shadow-lg">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5">🍪</span>
+            <div>
+              <div className="font-semibold">Utilizamos cookies</div>
+              <p className="text-sm text-gray-600">
+                Este sitio utiliza cookies para mejorar tu experiencia. Puedes leer más en nuestra{" "}
+                <a href="/legal/cookies" className="text-blue-600 hover:underline">Política de Cookies</a>.
+              </p>
             </div>
           </div>
+          <div className="flex gap-2 justify-end">
+            <button onClick={reject} className="rounded-md border px-3 py-1.5 text-sm">
+              Rechazar
+            </button>
+            <button
+              onClick={accept}
+              className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              Aceptar
+            </button>
+          </div>
         </div>
-      </Card>
+      </div>
     </div>
   );
 }
